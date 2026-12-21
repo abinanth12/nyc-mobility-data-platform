@@ -1,3 +1,4 @@
+
 project:
   name: nyc-mobility-data-platform
   environment: development
@@ -7,6 +8,14 @@ storage:
   processed_directory: data/processed
   quarantine_directory: data/quarantine
   log_directory: logs
+
+  s3:
+    enabled: true
+    endpoint_url: http://127.0.0.1:9000
+    region_name: us-east-1
+    bronze_bucket: nyc-mobility-bronze
+    silver_bucket: nyc-mobility-silver
+    gold_bucket: nyc-mobility-gold
 
 ingestion:
   timeout_seconds: 120

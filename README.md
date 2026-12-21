@@ -199,3 +199,57 @@ Active development. The local ingestion pipeline and initial
 automated test suite are implemented. Cloud storage,
 distributed transformations, warehousing, and orchestration
 are planned for subsequent phases.
+## Bronze Layer - S3-Compatible Object Storage
+
+The platform uses MinIO as a local S3-compatible object storage
+service, running inside Docker. This enables cloud-style data
+engineering workflows without requiring paid AWS infrastructure.
+
+### Features
+
+- Automated bucket initialization
+- S3-compatible storage using Boto3
+- Year/month-based data partitioning
+- SHA-256 checksum-based duplicate detection
+- Idempotent object uploads
+- Modified file detection and replacement
+- Storage-level audit logging
+- Persistent Docker volumes
+- Environment-based credential management
+
+### Storage Architecture
+
+- `nyc-mobility-bronze`: Raw source data
+- `nyc-mobility-silver`: Cleaned and validated data (planned)
+- `nyc-mobility-gold`: Business-ready analytical datasets (planned)
+
+### Local Infrastructure
+
+- Docker Desktop with WSL2
+- MinIO Object Storage
+- S3 API: http://localhost:9000
+- MinIO Console: http://localhost:19001
+
+### Testing
+
+The project currently includes 14 passing unit tests covering
+ingestion, validation, checksum generation, audit logging,
+object key generation, S3 uploads, and idempotency.
+
+AWS interactions are mocked using Moto for unit testing.
+Local integration testing is performed using MinIO.
+
+### Current Progress
+
+- [x] Project initialization
+- [x] Source data exploration
+- [x] Configuration-driven ingestion
+- [x] Data validation and audit logging
+- [x] Docker-based local infrastructure
+- [x] Bronze layer integration
+- [x] Ingestion and storage unit testing
+- [ ] Silver layer transformation
+- [ ] Data quality framework
+- [ ] Gold layer analytical models
+- [ ] Pipeline orchestration
+- [ ] Analytics dashboard

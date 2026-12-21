@@ -11,6 +11,12 @@ import pyarrow.parquet as pq
 import requests
 import yaml
 
+from src.utils.s3_storage import (
+    build_object_key,
+    get_s3_client,
+    upload_file,
+)
+
 ROOT_DIR = Path(__file__).resolve().parents[2]
 CONFIG_FILE = ROOT_DIR / "configs" / "sources.yaml"
 
@@ -99,7 +105,6 @@ def download_file(url, destination, settings, source_config):
                             file.write(chunk)
 
             validate_file(temp_file, source_config)
-
             temp_file.replace(destination)
 
             logger.info(
@@ -108,7 +113,7 @@ def download_file(url, destination, settings, source_config):
             )
             return
 
-        except Exception as error:
+        except (requests.RequestException, OSError, ValueError) as error:
             temp_file.unlink(missing_ok=True)
 
             logger.warning(
@@ -166,6 +171,7 @@ def ingest_source(
         "filename": filename,
         "source_url": url,
         "timestamp_utc": datetime.now(UTC).isoformat(),
+        "storage_status": "NOT_STARTED",
     }
 
     try:
@@ -207,12 +213,14 @@ def ingest_source(
             source_config,
         )
 
+        checksum = calculate_checksum(destination)
+
         record.update(
             {
                 "status": status,
                 "row_count": row_count,
                 "file_size_bytes": destination.stat().st_size,
-                "sha256": calculate_checksum(destination),
+                "sha256": checksum,
             }
         )
 
@@ -223,7 +231,53 @@ def ingest_source(
             f"{row_count:,}",
         )
 
+        s3_config = config["storage"].get("s3", {})
+
+        if s3_config.get("enabled", False):
+            bucket = s3_config["bronze_bucket"]
+
+            object_key = build_object_key(
+                source_name,
+                source_config,
+                filename,
+                year,
+                month,
+            )
+
+            record.update(
+                {
+                    "storage_status": "IN_PROGRESS",
+                    "s3_bucket": bucket,
+                    "s3_object_key": object_key,
+                    "s3_uri": f"s3://{bucket}/{object_key}",
+                }
+            )
+
+            s3_client = get_s3_client(s3_config)
+
+            storage_status = upload_file(
+                s3_client,
+                destination,
+                bucket,
+                object_key,
+                checksum,
+            )
+
+            record["storage_status"] = storage_status
+
+            logger.info(
+                "%s | Bronze storage | %s",
+                source_name,
+                storage_status,
+            )
+
+        else:
+            record["storage_status"] = "DISABLED"
+
     except Exception as error:
+        if record["storage_status"] == "IN_PROGRESS":
+            record["storage_status"] = "FAILED"
+
         record.update(
             {
                 "status": "FAILED",
