@@ -239,6 +239,114 @@ object key generation, S3 uploads, and idempotency.
 AWS interactions are mocked using Moto for unit testing.
 Local integration testing is performed using MinIO.
 
+### Silver Layer — Data Transformation and Quality
+
+The Silver layer transforms raw Bronze data into standardized,
+validated, analytics-ready Parquet datasets using DuckDB.
+
+#### Key Features
+
+- Configuration-driven data quality rules using YAML.
+- Monthly partition-based processing.
+- Standardized column naming and derived trip metrics.
+- Three-level record classification: CLEAN, WARNING, and REJECTED.
+- Quarantine storage for rejected records with rejection reasons.
+- Warning flags retained for downstream analytical decisions.
+- ZSTD-compressed Parquet output.
+- Repeatable partition processing without duplicate output records.
+- Input and output record-count reconciliation.
+- Structured JSONL audit logging for successful and failed executions.
+- Execution identifiers, processing duration, and quality rule version tracking.
+
+#### Data Quality Rules
+
+Rejection rules identify records with invalid timestamps, durations,
+distances, excessive speeds, missing locations, and pickup dates
+outside the source partition.
+
+Warning rules identify potentially problematic fares, total amounts,
+zero-distance trips, and invalid or missing passenger counts.
+
+Quality thresholds are configurable in:
+
+`configs/quality_rules.yaml`
+
+#### Silver Storage Structure
+
+```text
+nyc-mobility-silver/
+├── yellow_taxi/
+│   └── year=2024/
+│       ├── month=01/trips.parquet
+│       └── month=02/trips.parquet
+└── quarantine/
+    └── yellow_taxi/
+        └── year=2024/
+            ├── month=01/rejected_trips.parquet
+            └── month=02/rejected_trips.parquet
+```
+
+#### Running the Transformation
+
+```bash
+uv run python -m src.transformation.bronze_to_silver --year 2024 --month 1
+
+uv run python -m src.transformation.bronze_to_silver --year 2024 --month 2
+```
+
+#### Data Processing Results
+
+NYC Yellow Taxi data for January and February 2024:
+
+| Metric | January | February | Total |
+|---|---:|---:|---:|
+| Input records | 2,964,624 | 3,007,526 | 5,972,150 |
+| Accepted records | 2,960,704 | 3,003,855 | 5,964,559 |
+| Clean records | 2,721,196 | 2,717,233 | 5,438,429 |
+| Accepted with warnings | 239,508 | 286,622 | 526,130 |
+| Rejected records | 3,920 | 3,671 | 7,591 |
+| Rejection rate | 0.1322% | 0.1221% | 0.1271% |
+
+Both monthly partitions successfully passed input and output
+record-count reconciliation.
+
+#### Audit Logging
+
+Transformation execution metadata is recorded in:
+
+`logs/transformation_audit.jsonl`
+
+Audit records include execution status, source and destination paths,
+record counts, quality metrics, reconciliation results, processing
+duration, and error details.
+
+#### Automated Testing
+
+The project currently contains 45 passing automated tests.
+
+| Test Category | Tests |
+|---|---:|
+| Ingestion | 8 |
+| S3 storage | 6 |
+| Data quality rules | 19 |
+| Audit logging | 5 |
+| Bronze-to-Silver transformation | 7 |
+| Total | 45 |
+
+Run the complete test suite:
+
+```bash
+uv run pytest -v
+```
+
+Run static code analysis:
+
+```bash
+uv run ruff check .
+```
+
+All 45 tests and Ruff checks passed during local development.
+
 ### Current Progress
 
 - [x] Project initialization
@@ -248,8 +356,12 @@ Local integration testing is performed using MinIO.
 - [x] Docker-based local infrastructure
 - [x] Bronze layer integration
 - [x] Ingestion and storage unit testing
-- [ ] Silver layer transformation
-- [ ] Data quality framework
+- [x] Silver layer transformation
+- [x] Data quality framework
+- [x] Rejected record quarantine
+- [x] Transformation audit logging
+- [x] Record-count reconciliation
+- [x] Silver layer automated testing
 - [ ] Gold layer analytical models
 - [ ] Pipeline orchestration
 - [ ] Analytics dashboard

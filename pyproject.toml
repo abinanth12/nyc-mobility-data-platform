@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "boto3>=1.45.5",
+    "duckdb>=2.0.1",
     "pandas>=3.1.2",
     "pyarrow>=27.0.0",
     "python-dotenv>=1.2.4",
@@ -19,3 +20,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

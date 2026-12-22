@@ -1,0 +1,12 @@
+version: 1
+
+yellow_taxi:
+  rejection_thresholds:
+    max_duration_minutes: 180
+    max_distance_miles: 100
+    max_speed_mph: 100
+
+  warning_thresholds:
+    max_fare_amount: 500
+    max_total_amount: 500
+    max_passenger_count: 6
