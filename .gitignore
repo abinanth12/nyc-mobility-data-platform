@@ -36,3 +36,7 @@ logs/
 Thumbs.db
 
 .env
+
+# Temporary aggregate validation artifacts
+data/aggregate_baseline.json
+data/aggregate_february_metadata.json
