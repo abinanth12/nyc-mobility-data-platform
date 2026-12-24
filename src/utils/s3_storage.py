@@ -7,6 +7,8 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 from dotenv import load_dotenv
 
+from src.utils.storage_config import resolve_storage_endpoint
+
 ROOT_DIR = Path(__file__).resolve().parents[2]
 
 logger = logging.getLogger(__name__)
@@ -16,13 +18,9 @@ def get_s3_client(storage_config):
     """Create a client connected to local S3-compatible storage."""
     load_dotenv(ROOT_DIR / ".env")
 
-    endpoint = storage_config["endpoint_url"]
-
-    if endpoint not in (
-        "http://127.0.0.1:9000",
-        "http://localhost:9000",
-    ):
-        raise ValueError("Only local S3 endpoints are allowed")
+    endpoint = resolve_storage_endpoint(
+    storage_config["endpoint_url"]
+    )
 
     return boto3.client(
         "s3",
