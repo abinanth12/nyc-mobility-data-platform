@@ -1,3 +1,4 @@
+
 services:
   minio:
     image: ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
@@ -20,5 +21,59 @@ services:
 
     restart: unless-stopped
 
+  airflow:
+    image: nyc-mobility-airflow:local
+    container_name: nyc-mobility-airflow
+
+    command: standalone
+
+    depends_on:
+      - minio
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    environment:
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "300"
+      AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: "300"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__PARALLELISM: "1"
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+      AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/metadata/airflow.db
+
+
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: "1"
+
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ENDPOINT_URL: http://minio:9000
+
+      DUCKDB_MEMORY_LIMIT: 512MB
+      DUCKDB_THREADS: "1"
+
+      PYTHONPATH: /opt/nyc-mobility
+      PYTHONUNBUFFERED: "1"
+
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - airflow_metadata:/opt/airflow/metadata
+      - pipeline_data:/opt/nyc-mobility/data
+      - pipeline_logs:/opt/nyc-mobility/logs
+
+    mem_limit: 2g
+    cpus: 1.5
+
+    restart: "no"
+
 volumes:
   minio_data:
+  airflow_metadata:
+  pipeline_data:
+  pipeline_logs:
