@@ -47,3 +47,5 @@ airflow/*.db
 airflow/*.db-*
 airflow/airflow.cfg
 airflow/webserver_config.py
+
+data/fact_idempotency_baseline.json
